@@ -34,7 +34,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _endpoint: () -> Void = {
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
         }
       }
       """#
@@ -62,7 +62,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _endpoint: () -> Bool = { _ in
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
           return false
         }
       }
@@ -112,7 +112,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _endpoint: () -> Bool = {
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
           return <#Bool#>
         }
       }
@@ -162,7 +162,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _endpoint: (Int, Bool, String) -> Bool = { _, _, _ in
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
           return <#Bool#>
         }
       }
@@ -191,7 +191,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _endpoint: () throws -> Bool = {
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
           throw DependenciesMacros.Unimplemented("endpoint")
         }
       }
@@ -220,7 +220,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _apiRequest: @Sendable (ServerRoute.Api.Route) async throws -> (Data, URLResponse) = { _ in
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).apiRequest'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).apiRequest'")
           throw DependenciesMacros.Unimplemented("apiRequest")
         }
       }
@@ -249,7 +249,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _endpoint: () -> () = {
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
         }
       }
       """#
@@ -277,7 +277,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _endpoint: () -> Int? = {
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
           return nil
         }
       }
@@ -306,7 +306,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _endpoint: () -> Optional<Int> = {
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
           return nil
         }
       }
@@ -335,7 +335,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _endpoint: @Sendable (Int) -> Void = { _ in
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
         }
       }
       """#
@@ -368,7 +368,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _endpoint: @Sendable (String, _ id: Int, _ progress: Float) async -> Void = { _, _, _ in
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
         }
       }
       """#
@@ -401,7 +401,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _endpoint: @MainActor @Sendable (_ id: Int) async -> Void = { _ in
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
         }
       }
       """#
@@ -434,12 +434,113 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _endpoint: @Sendable (_ id: Int) async -> Void = { _ in
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
         }
       }
       """#
     }
   }
+
+  #if canImport(SwiftSyntax602)
+    func testNonisolatedNonsending() {
+      assertMacro {
+        """
+        struct Client {
+          @DependencyEndpoint
+          public var endpoint: nonisolated(nonsending) @Sendable (_ id: Int) async -> Void
+        }
+        """
+      } expansion: {
+        #"""
+        struct Client {
+          public var endpoint: nonisolated(nonsending) @Sendable (_ id: Int) async -> Void {
+            get {
+              _endpoint
+            }
+            set {
+              _endpoint = newValue
+            }
+          }
+
+          @Sendable
+            public nonisolated(nonsending) func endpoint(id p0: Int) async -> Void {
+            await self.endpoint(p0)
+          }
+
+          private var _endpoint: nonisolated(nonsending) @Sendable (_ id: Int) async -> Void = { _ in
+            DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          }
+        }
+        """#
+      }
+    }
+
+    func testNonisolatedNonsending_MethodName() {
+      assertMacro {
+        """
+        struct Client {
+          @DependencyEndpoint(method: "myEndpoint")
+          var endpoint: nonisolated(nonsending) @Sendable (Int) async -> Void
+        }
+        """
+      } expansion: {
+        #"""
+        struct Client {
+          var endpoint: nonisolated(nonsending) @Sendable (Int) async -> Void {
+            get {
+              _endpoint
+            }
+            set {
+              _endpoint = newValue
+            }
+          }
+
+          @Sendable nonisolated(nonsending) func myEndpoint(_ p0: Int) async -> Void {
+            await self.endpoint(p0)
+          }
+
+          private var _endpoint: nonisolated(nonsending) @Sendable (Int) async -> Void = { _ in
+            DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          }
+        }
+        """#
+      }
+    }
+
+    func testNonisolatedNonsending_Throwing() {
+      assertMacro {
+        """
+        struct Client {
+          @DependencyEndpoint
+          public var fetch: nonisolated(nonsending) @Sendable (_ id: Int) async throws -> String
+        }
+        """
+      } expansion: {
+        #"""
+        struct Client {
+          public var fetch: nonisolated(nonsending) @Sendable (_ id: Int) async throws -> String {
+            get {
+              _fetch
+            }
+            set {
+              _fetch = newValue
+            }
+          }
+
+          @Sendable
+            public nonisolated(nonsending) func fetch(id p0: Int) async throws -> String {
+            try await self.fetch(p0)
+          }
+
+          private var _fetch: nonisolated(nonsending) @Sendable (_ id: Int) async throws -> String = { _ in
+            DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).fetch'")
+            throw DependenciesMacros.Unimplemented("fetch")
+          }
+        }
+        """#
+      }
+    }
+  #endif
 
   func testMethodName() {
     assertMacro {
@@ -466,7 +567,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _endpoint: (_ id: Int) -> Void = { _ in
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
         }
       }
       """#
@@ -498,7 +599,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _endpoint: () -> Void = {
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
         }
       }
       """#
@@ -550,7 +651,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _endpoint: (_ id: Int) -> Void = { _ in
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
         }
       }
       """#
@@ -595,7 +696,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
       }
 
       private var _return: () throws -> Int = {
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).return'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).return'")
           throw DependenciesMacros.Unimplemented("return")
       }
       """#
@@ -624,7 +725,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
       }
 
       private var _return: (_ id: Int) throws -> Int = { _ in
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).return'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).return'")
           throw DependenciesMacros.Unimplemented("return")
       }
       """#
@@ -679,7 +780,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _doAThing: (_ value: Int) -> String = { _ in
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).doAThing'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).doAThing'")
           return "Hello, world"
           }
       }
@@ -714,7 +815,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _doAThing: (_ a: inout Int, _ b: Int, _ c: inout Bool) -> String = { _ in
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).doAThing'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).doAThing'")
           return "Hello, world"
           }
       }
@@ -747,7 +848,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _bar: (_ a: @autoclosure () -> Int, _ b: () -> Int, _ c: @autoclosure () -> Int) -> Void = { _, _, _ in
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).bar'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).bar'")
         }
       }
       """#
@@ -817,7 +918,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _foo: () -> Void = {
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).foo'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).foo'")
           return {
             fatalError()
           }()
@@ -832,7 +933,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _bar: () -> String = {
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).bar'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).bar'")
           return {
             fatalError("Goodbye")
           }()
@@ -871,7 +972,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _foo: () throws -> Void = {
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).foo'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).foo'")
           throw DependenciesMacros.Unimplemented("foo")
         } {
             willSet {
@@ -904,7 +1005,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _endpoint: () -> Void = {
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
         }
       }
       """#
@@ -936,7 +1037,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _endpoint: (_ id: Int) -> Void = { _ in
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
         }
       }
       """#
@@ -964,7 +1065,7 @@ final class DependencyEndpointMacroTests: BaseTestCase {
         }
 
         private var _endpoint: () -> Void = {
-          IssueReporting.reportIssue("Unimplemented: '\(Self.self).endpoint'")
+          DependenciesMacros._reportIssue("Unimplemented: '\(Self.self).endpoint'")
         }
       }
       """#
