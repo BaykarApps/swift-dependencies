@@ -1,5 +1,5 @@
 {
-  "originHash" : "9330e15107ffdefd51c83fad2a6b3fb20cf5de40d87e733d5acd1f2e2e7e5862",
+  "originHash" : "2d9654fe71af9ece3e83e19a49ff41e6edfaae3d2b5cd31b06c03d52f784db15",
   "pins" : [
     {
       "identity" : "combine-schedulers",
@@ -16,7 +16,7 @@
       "location" : "https://github.com/pointfreeco/swift-clocks",
       "state" : {
         "branch" : "clocks-2",
-        "revision" : "81527cc4409a4b880036e7d19049d300ec63a6ce"
+        "revision" : "57a715e0bad8c9f76878acdb86163424450ce413"
       }
     },
     {
